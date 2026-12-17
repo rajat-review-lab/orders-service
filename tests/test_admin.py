@@ -53,3 +53,14 @@ def test_top_customers(client, admin_headers, customer_id, product):
     top = client.get("/admin/customers/top", headers=admin_headers).json()
     assert top[0]["customer_id"] == customer_id
     assert top[0]["order_count"] == 1
+
+
+def test_delete_customer(client, admin_headers, customer_id):
+    assert client.delete(f"/admin/customers/{customer_id}", headers=admin_headers).status_code == 204
+    assert client.delete(f"/admin/customers/{customer_id}", headers=admin_headers).status_code == 404
+
+
+def test_delete_customer_with_orders_conflicts(client, admin_headers, customer_id, product):
+    _place(client, admin_headers, customer_id, product["id"])
+    resp = client.delete(f"/admin/customers/{customer_id}", headers=admin_headers)
+    assert resp.status_code == 409
