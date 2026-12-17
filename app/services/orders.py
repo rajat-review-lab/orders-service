@@ -101,14 +101,20 @@ def items_by_order(
     return grouped
 
 
+def _attach_items(conn: sqlite3.Connection, orders: list[dict]) -> list[dict]:
+    """Add an ``items`` list to each order dict using one query for all of them."""
+    items = items_by_order(conn, [o["id"] for o in orders])
+    for order in orders:
+        order["items"] = items.get(order["id"], [])
+    return orders
+
+
 def get_order(conn: sqlite3.Connection, order_id: int) -> dict | None:
     """Return one order with its items, or None if it does not exist."""
     row = conn.execute("SELECT * FROM orders WHERE id = ?", (order_id,)).fetchone()
     if row is None:
         return None
-    order = dict(row)
-    order["items"] = items_by_order(conn, [order_id]).get(order_id, [])
-    return order
+    return _attach_items(conn, [dict(row)])[0]
 
 
 def list_orders(
@@ -124,11 +130,7 @@ def list_orders(
         " ORDER BY id DESC LIMIT ? OFFSET ?",
         (customer_id, customer_id, limit, offset),
     ).fetchall()
-    orders = [dict(r) for r in rows]
-    items = items_by_order(conn, [o["id"] for o in orders])
-    for order in orders:
-        order["items"] = items.get(order["id"], [])
-    return orders, total
+    return _attach_items(conn, [dict(r) for r in rows]), total
 
 
 def cancel_order(conn: sqlite3.Connection, order_id: int) -> None:
