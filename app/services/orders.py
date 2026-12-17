@@ -30,6 +30,20 @@ class InvalidState(OrderError):
     pass
 
 
+def _reserve_stock(conn: sqlite3.Connection, product_id: int, quantity: int) -> None:
+    """Take ``quantity`` units off the shelf or raise InsufficientStock."""
+    row = conn.execute(
+        "SELECT stock FROM products WHERE id = ?", (product_id,)
+    ).fetchone()
+    if row is None:
+        raise ProductNotFound(product_id)
+    if row["stock"] < quantity:
+        raise InsufficientStock(product_id)
+    conn.execute(
+        "UPDATE products SET stock = ? WHERE id = ?", (row["stock"] - quantity, product_id)
+    )
+
+
 def create_order(
     conn: sqlite3.Connection, customer_id: int, items: list[tuple[int, int]]
 ) -> int:
@@ -51,13 +65,7 @@ def create_order(
             ).fetchone()
             if product is None:
                 raise ProductNotFound(product_id)
-            # The WHERE clause makes the decrement atomic, so stock never goes negative.
-            cur = conn.execute(
-                "UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?",
-                (quantity, product_id, quantity),
-            )
-            if cur.rowcount == 0:
-                raise InsufficientStock(product_id)
+            _reserve_stock(conn, product_id, quantity)
             lines.append((product_id, quantity, product["price_cents"]))
 
         subtotal = sum(pricing.line_total(price, qty) for _, qty, price in lines)
