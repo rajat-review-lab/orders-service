@@ -25,7 +25,7 @@ def line_total(unit_price_cents: int, quantity: int) -> int:
 def discount_cents(subtotal: int) -> int:
     """Return the volume discount for a subtotal.
 
-    Tiers are cheked from the highest threshold down so the biggest discount wins.
+    Tiers are checked from the highest threshold down so the biggest discount wins.
     """
     for threshold, percent in DISCOUNT_TIERS:
         if subtotal >= threshold:
