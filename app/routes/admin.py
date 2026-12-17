@@ -50,3 +50,18 @@ def add_payment(
     except order_service.OrderNotFound:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "order not found")
     return {"id": payment_id}
+
+
+@router.delete("/customers/{customer_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_customer(
+    customer_id: int,
+    conn: sqlite3.Connection = Depends(get_db),
+) -> None:
+    """Remove a customer record. Customers that already have orders are kept."""
+    try:
+        with conn:
+            cur = conn.execute("DELETE FROM customers WHERE id = ?", (customer_id,))
+    except sqlite3.IntegrityError:
+        raise HTTPException(status.HTTP_409_CONFLICT, "customer has orders")
+    if cur.rowcount == 0:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "customer not found")
