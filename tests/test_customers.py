@@ -33,3 +33,11 @@ def test_pagination_starts_at_first_page(client, user_headers):
     assert [c["name"] for c in first["items"]] == ["Customer 1", "Customer 2"]
     assert [c["name"] for c in second["items"]] == ["Customer 3", "Customer 4"]
     assert first["total"] == 5
+
+
+def test_search_matches_part_of_name(client, user_headers):
+    _create(client, user_headers, 1)
+    client.post("/customers", json={"name": "Meera Iyer", "email": "meera@example.test"}, headers=user_headers)
+    found = client.get("/customers/search?q=Meera", headers=user_headers).json()
+    assert [c["name"] for c in found] == ["Meera Iyer"]
+    assert client.get("/customers/search?q=Nobody", headers=user_headers).json() == []
