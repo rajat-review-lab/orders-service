@@ -53,3 +53,14 @@ def test_top_customers(client, admin_headers, customer_id, product):
     top = client.get("/admin/customers/top", headers=admin_headers).json()
     assert top[0]["customer_id"] == customer_id
     assert top[0]["order_count"] == 1
+
+
+def test_charge_order_records_payment(client, admin_headers, customer_id, product, monkeypatch):
+    from app.services import gateway
+
+    monkeypatch.setattr(gateway, "submit_charge", lambda order_id, amount: {"id": "ch_test_1"})
+    order = _place(client, admin_headers, customer_id, product["id"])
+    resp = client.post(f"/admin/orders/{order['id']}/charge", headers=admin_headers)
+    assert resp.status_code == 201
+    assert resp.json()["provider_reference"] == "ch_test_1"
+    assert client.get(f"/orders/{order['id']}", headers=admin_headers).json()["status"] == "paid"
