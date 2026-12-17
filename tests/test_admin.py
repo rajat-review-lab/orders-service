@@ -13,7 +13,7 @@ def test_full_charge_marks_order_paid(client, admin_headers, customer_id, produc
     order = _place(client, admin_headers, customer_id, product["id"])
     resp = client.post(
         f"/admin/orders/{order['id']}/payments",
-        json={"amount_cents": order["total_cents"], "kind": "charge"},
+        json={"amount_cents": order["total"], "kind": "charge"},
         headers=admin_headers,
     )
     assert resp.status_code == 201

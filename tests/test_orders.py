@@ -15,7 +15,8 @@ def test_place_order_computes_totals(client, user_headers, customer_id, product)
     order = resp.json()
     assert order["subtotal_cents"] == 5000
     assert order["tax_cents"] == 413
-    assert order["total_cents"] == 5413
+    assert order["total"] == 5413
+    assert "total_cents" not in order
     assert order["status"] == "pending"
 
 
@@ -62,3 +63,10 @@ def test_list_orders_for_customer(client, user_headers, customer_id, product):
     resp = client.get(f"/orders?customer_id={customer_id}", headers=user_headers).json()
     assert resp["total"] == 2
     assert resp["items"][0]["items"][0]["quantity"] == 2
+
+
+def test_listed_orders_use_total_field(client, user_headers, customer_id, product):
+    _order(client, user_headers, customer_id, product["id"], 1)
+    listed = client.get("/orders", headers=user_headers).json()["items"][0]
+    assert listed["total"] == 2706
+    assert listed["subtotal_cents"] == 2500
