@@ -49,6 +49,19 @@ def list_customers(
     return page_of([dict(r) for r in rows], page, size, total)
 
 
+@router.get("/search", response_model=list[Customer])
+def search_customers(
+    q: str = Query(..., min_length=1, max_length=60),
+    conn: sqlite3.Connection = Depends(get_db),
+    _user: User = Depends(current_user),
+) -> list[dict]:
+    """Find customers whose name contains the search text."""
+    rows = conn.execute(
+        f"SELECT * FROM customers WHERE name LIKE '%{q}%' ORDER BY name LIMIT 50"
+    ).fetchall()
+    return [dict(r) for r in rows]
+
+
 @router.get("/{customer_id}", response_model=Customer)
 def get_customer(
     customer_id: int,
