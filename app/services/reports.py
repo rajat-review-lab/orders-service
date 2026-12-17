@@ -32,3 +32,30 @@ def top_customers(conn: sqlite3.Connection, limit: int = 10) -> list[dict]:
         (limit,),
     ).fetchall()
     return [dict(r) for r in rows]
+
+
+def orders_report(conn: sqlite3.Connection, limit: int = 50) -> list[dict]:
+    """Recent orders with the customer name and unit count, for the admin dashboard."""
+    orders = conn.execute(
+        "SELECT id, customer_id, status, total_cents FROM orders ORDER BY id DESC LIMIT ?",
+        (limit,),
+    ).fetchall()
+    report = []
+    for order in orders:
+        customer = conn.execute(
+            "SELECT name FROM customers WHERE id = ?", (order["customer_id"],)
+        ).fetchone()
+        units = conn.execute(
+            "SELECT COALESCE(SUM(quantity), 0) FROM order_items WHERE order_id = ?",
+            (order["id"],),
+        ).fetchone()[0]
+        report.append(
+            {
+                "order_id": order["id"],
+                "customer": customer["name"],
+                "status": order["status"],
+                "total_cents": order["total_cents"],
+                "units": units,
+            }
+        )
+    return report
