@@ -62,3 +62,9 @@ def test_list_orders_for_customer(client, user_headers, customer_id, product):
     resp = client.get(f"/orders?customer_id={customer_id}", headers=user_headers).json()
     assert resp["total"] == 2
     assert resp["items"][0]["items"][0]["quantity"] == 2
+
+
+def test_order_for_exact_remaining_stock(client, user_headers, customer_id, product):
+    assert _order(client, user_headers, customer_id, product["id"], 10).status_code == 201
+    stock = client.get(f"/products/{product['id']}", headers=user_headers).json()["stock"]
+    assert stock == 0
