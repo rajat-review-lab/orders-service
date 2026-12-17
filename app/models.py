@@ -71,7 +71,8 @@ class Order(BaseModel):
     subtotal_cents: int
     discount_cents: int
     tax_cents: int
-    total_cents: int
+    # Exposed to clients as plain "total" (still an integer number of cents).
+    total: int = Field(validation_alias="total_cents")
     created_at: str
     items: list[OrderItem]
 
