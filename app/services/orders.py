@@ -2,7 +2,7 @@
 
 import sqlite3
 
-from app.db import utc_now
+from app.db import placeholders, utc_now
 from app.services import pricing
 
 
@@ -89,7 +89,7 @@ def items_by_order(
     """Load the line items for many orders with a single query."""
     if not order_ids:
         return {}
-    marks = ",".join("?" for _ in order_ids)
+    marks = placeholders(len(order_ids))
     rows = conn.execute(
         f"SELECT order_id, product_id, quantity, unit_price_cents FROM order_items"
         f" WHERE order_id IN ({marks}) ORDER BY id",
