@@ -30,7 +30,7 @@ Tables are created on startup. Create the first admin from a Python shell:
 |---|---|---|
 | POST | `/auth/login` | email and password in, new token out |
 | POST/GET | `/customers`, `/customers/{id}` | any signed-in user |
-| POST/GET | `/products`, `/products/{id}` | creating needs admin |
+| POST/GET | `/products`, `/products/{id}` | creating needs admin; list takes `category` and `sort` (`id`, `name`, `price`) |
 | POST/GET | `/orders`, `/orders/{id}` | order response includes `total_cents` |
 | POST | `/orders/{id}/cancel` | pending orders only, stock goes back |
 | GET | `/admin/summary` | charges, refunds and net, optional `since` |

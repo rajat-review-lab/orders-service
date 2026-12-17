@@ -32,18 +32,34 @@ def create_product(
     )
 
 
+# Public sort keys mapped to the real column names; anything else is rejected.
+SORT_COLUMNS = {"id": "id", "name": "name", "price": "price_cents"}
+
+
 @router.get("", response_model=Page[Product])
 def list_products(
+    category: str | None = Query(None, max_length=40),
+    sort: str = Query("id"),
     page: int = Query(1, ge=1),
     size: int = Query(20, ge=1, le=100),
     conn: sqlite3.Connection = Depends(get_db),
     _user: User = Depends(current_user),
 ) -> dict:
-    """List products in id order."""
+    """List products, optionally for one category, sorted by id, name or price."""
+    order_by = SORT_COLUMNS.get(sort)
+    if order_by is None:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY, "sort must be one of: id, name, price"
+        )
     limit, offset = page_window(page, size)
-    total = conn.execute("SELECT COUNT(*) FROM products").fetchone()[0]
+    total = conn.execute(
+        "SELECT COUNT(*) FROM products WHERE (? IS NULL OR category = ?)",
+        (category, category),
+    ).fetchone()[0]
     rows = conn.execute(
-        "SELECT * FROM products ORDER BY id LIMIT ? OFFSET ?", (limit, offset)
+        f"SELECT * FROM products WHERE (? IS NULL OR category = ?)"
+        f" ORDER BY {order_by}, id LIMIT ? OFFSET ?",
+        (category, category, limit, offset),
     ).fetchall()
     return page_of([dict(r) for r in rows], page, size, total)
 
