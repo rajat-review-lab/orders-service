@@ -19,3 +19,13 @@ def test_order_totals_apply_discount_before_tax():
     assert totals.discount == 1_000
     assert totals.tax == 1_568
     assert totals.total == 20_568
+
+
+def test_promo_code_is_case_insensitive():
+    assert pricing.promo_discount_cents(10_000, "welcome10") == 1_000
+    assert pricing.promo_discount_cents(10_000, "unknown") == 0
+
+
+def test_best_discount_wins():
+    totals = pricing.order_totals(50_000, promo_code="SPRING7")
+    assert totals.discount == 5_000

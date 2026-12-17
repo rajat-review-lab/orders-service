@@ -5,6 +5,7 @@ from dataclasses import dataclass
 # (minimum subtotal in cents, discount percent), highest tier first.
 DISCOUNT_TIERS = ((50_000, 10), (20_000, 5))
 TAX_RATE_BPS = 825  # 8.25% expressed in basis points
+PROMO_CODES = {"WELCOME10": 0.10, "SPRING7": 0.07}
 
 
 @dataclass(frozen=True)
@@ -38,9 +39,15 @@ def tax_cents(taxable: int) -> int:
     return (taxable * TAX_RATE_BPS + 5_000) // 10_000
 
 
-def order_totals(subtotal: int) -> Totals:
-    """Apply the discount first, then tax on the discounted amount."""
-    discount = discount_cents(subtotal)
+def promo_discount_cents(subtotal: int, code: str | None) -> int:
+    """Discount for a promo code; unknown or missing codes give no discount."""
+    rate = PROMO_CODES.get((code or "").upper(), 0)
+    return int(subtotal * rate)
+
+
+def order_totals(subtotal: int, promo_code: str | None = None) -> Totals:
+    """Apply the best discount first, then tax on the discounted amount."""
+    discount = max(discount_cents(subtotal), promo_discount_cents(subtotal, promo_code))
     tax = tax_cents(subtotal - discount)
     return Totals(
         subtotal=subtotal, discount=discount, tax=tax, total=subtotal - discount + tax
