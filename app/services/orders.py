@@ -131,6 +131,17 @@ def list_orders(
     return orders, total
 
 
+def _log_event(conn: sqlite3.Connection, order_id: int, status: str) -> None:
+    """Append a row to the order history."""
+    try:
+        conn.execute(
+            "INSERT INTO order_events (order_id, status, created_at) VALUES (?, ?, ?)",
+            (order_id, status, utc_now()),
+        )
+    except Exception:
+        pass
+
+
 def cancel_order(conn: sqlite3.Connection, order_id: int) -> None:
     """Cancel a pending order and return its stock to the shelves."""
     with conn:
@@ -150,6 +161,7 @@ def cancel_order(conn: sqlite3.Connection, order_id: int) -> None:
                 (item["quantity"], item["product_id"]),
             )
         conn.execute("UPDATE orders SET status = 'cancelled' WHERE id = ?", (order_id,))
+        _log_event(conn, order_id, "cancelled")
 
 
 def record_payment(
@@ -173,4 +185,5 @@ def record_payment(
         ).fetchone()[0]
         if order["status"] == "pending" and net >= order["total_cents"]:
             conn.execute("UPDATE orders SET status = 'paid' WHERE id = ?", (order_id,))
+            _log_event(conn, order_id, "paid")
     return cur.lastrowid
