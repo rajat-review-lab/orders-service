@@ -62,3 +62,10 @@ def test_list_orders_for_customer(client, user_headers, customer_id, product):
     resp = client.get(f"/orders?customer_id={customer_id}", headers=user_headers).json()
     assert resp["total"] == 2
     assert resp["items"][0]["items"][0]["quantity"] == 2
+
+
+def test_cancel_writes_history(client, conn, user_headers, customer_id, product):
+    order = _order(client, user_headers, customer_id, product["id"], 1).json()
+    client.post(f"/orders/{order['id']}/cancel", headers=user_headers)
+    rows = conn.execute("SELECT status FROM order_events WHERE order_id = ?", (order["id"],)).fetchall()
+    assert [r["status"] for r in rows] == ["cancelled"]
