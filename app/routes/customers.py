@@ -49,6 +49,25 @@ def list_customers(
     return page_of([dict(r) for r in rows], page, size, total)
 
 
+def find_by_email(conn: sqlite3.Connection, email: str) -> Customer | None:
+    """Return the customer with this email, or None if there is none."""
+    row = conn.execute(
+        "SELECT * FROM customers WHERE email = ?", (email.lower(),)
+    ).fetchone()
+    return Customer(**dict(row)) if row else None
+
+
+@router.get("/lookup")
+def lookup_customer(
+    email: str = Query(..., max_length=254),
+    conn: sqlite3.Connection = Depends(get_db),
+    _user: User = Depends(current_user),
+) -> dict:
+    """Resolve a customer id and display name from an email address."""
+    customer = find_by_email(conn, email)
+    return {"id": customer.id, "name": customer.name}
+
+
 @router.get("/{customer_id}", response_model=Customer)
 def get_customer(
     customer_id: int,

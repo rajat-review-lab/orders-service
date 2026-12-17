@@ -33,3 +33,9 @@ def test_pagination_starts_at_first_page(client, user_headers):
     assert [c["name"] for c in first["items"]] == ["Customer 1", "Customer 2"]
     assert [c["name"] for c in second["items"]] == ["Customer 3", "Customer 4"]
     assert first["total"] == 5
+
+
+def test_lookup_by_email(client, user_headers):
+    created = _create(client, user_headers, 7).json()
+    resp = client.get("/customers/lookup?email=C7@example.test", headers=user_headers)
+    assert resp.json() == {"id": created["id"], "name": "Customer 7"}
