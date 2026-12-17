@@ -96,6 +96,14 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def placeholders(count: int) -> str:
+    """Return ``count`` comma-separated SQL parameter markers, e.g. '?,?,?'.
+
+    Only the markers are interpolated into a query; the values are still bound.
+    """
+    return ",".join("?" * count)
+
+
 def page_window(page: int, size: int) -> tuple[int, int]:
     """Translate a 1-based page number into (limit, offset)."""
     return size, (page - 1) * size
