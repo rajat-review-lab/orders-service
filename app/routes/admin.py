@@ -35,6 +35,16 @@ def top_customers(
     return reports.top_customers(conn, limit)
 
 
+@router.get("/orders/report")
+def orders_report(
+    limit: int = Query(50, ge=1, le=200),
+    conn: sqlite3.Connection = Depends(get_db),
+    _admin: User = Depends(require_admin),
+) -> list[dict]:
+    """Recent orders with customer names, newest first."""
+    return reports.orders_report(conn, limit)
+
+
 @router.post("/orders/{order_id}/payments", status_code=status.HTTP_201_CREATED)
 def add_payment(
     order_id: int,

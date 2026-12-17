@@ -53,3 +53,10 @@ def test_top_customers(client, admin_headers, customer_id, product):
     top = client.get("/admin/customers/top", headers=admin_headers).json()
     assert top[0]["customer_id"] == customer_id
     assert top[0]["order_count"] == 1
+
+
+def test_orders_report_lists_customer_and_units(client, admin_headers, customer_id, product):
+    _place(client, admin_headers, customer_id, product["id"], 3)
+    report = client.get("/admin/orders/report", headers=admin_headers).json()
+    assert report[0]["customer"] == "Asha Verma"
+    assert report[0]["units"] == 3
